@@ -1,7 +1,8 @@
+// Fork: no hosted macos-15 (arm64) lane — public-queue starvation cancels the job after
+// ~15 minutes; the desktop ships x64-only, so the arm64 darwin slot is not needed.
 export const NODE_SERVER_RUNNERS = [
   'ubuntu-22.04',
   'ubuntu-24.04-arm',
-  'macos-15',
   'macos-15-intel',
   'windows-2022',
   'windows-11-arm'
