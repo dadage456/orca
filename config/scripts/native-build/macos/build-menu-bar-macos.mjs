@@ -44,7 +44,7 @@ export function buildMenuBarApp({
   buildSwiftCliHelper({
     nativeDir: 'menu-bar-macos',
     executable: 'orca-menu-bar',
-    minimumMacOSVersion: '13.4',
+    minimumMacOSVersion: '12.0',
     argv: [...(singleArch ? ['--single-arch'] : []), '--output', executable]
   })
   mkdirSync(path.join(appPath, 'Contents'), { recursive: true })
@@ -65,7 +65,7 @@ export function buildMenuBarApp({
 <key>CFBundlePackageType</key><string>APPL</string>
 <key>CFBundleVersion</key><string>${escape(version)}</string>
 <key>CFBundleShortVersionString</key><string>${escape(version)}</string>
-<key>LSMinimumSystemVersion</key><string>13.4</string>
+<key>LSMinimumSystemVersion</key><string>12.0</string>
 <key>LSUIElement</key><true/>
 </dict></plist>\n`
   )

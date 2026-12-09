@@ -21,8 +21,8 @@ import glibcVerification from '../linux/verify-linux-glibc-floor.cjs'
 import { linuxNativeToolchainImage } from '../linux/build-wayland-clipboard.mjs'
 
 const PROVIDER_EXEC_EXECUTABLE = 'orca-provider-exec'
-// Equals the desktop's minimumSystemVersion; the pinned server Node needs a newer macOS anyway.
-export const MACOS_DEPLOYMENT_TARGET = '13.4'
+// Equals the desktop's minimumSystemVersion; the pinned server Node needs 13.5 anyway and older macOS uses desktop-forked daemons.
+export const MACOS_DEPLOYMENT_TARGET = '12.0'
 const SOURCE = 'native/provider-exec/provider-exec.c'
 const WARNINGS = ['-std=c11', '-O2', '-Wall', '-Wextra', '-Werror']
 const LINUX_HARDENING = [
