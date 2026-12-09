@@ -95,7 +95,17 @@ jobs:
           PUSH_BASE: ${{ github.event.before }}
           EVENT_NAME: ${{ github.event_name }}
           ALLOW_TEST_ONLY_NATIVE_SKIP: ${{ github.event_name == 'pull_request' && !inputs.build_template && inputs.ref == '' }}
+          BUILD_TEMPLATE: ${{ inputs.build_template }}
         run: |
+          if [ "$BUILD_TEMPLATE" = true ]; then
+            # Release template builds always qualify the full matrix; change scope is a PR-side concept.
+            # Keep the runner list in sync with the persistence matrix fallback below.
+            echo 'should_run=true' >> "$GITHUB_OUTPUT"
+            echo 'qualification=true' >> "$GITHUB_OUTPUT"
+            echo 'native_compatibility=true' >> "$GITHUB_OUTPUT"
+            echo 'runners=["ubuntu-22.04","ubuntu-24.04-arm","macos-15-intel","windows-2022","windows-11-arm"]' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           if [ "$EVENT_NAME" = push ]; then
             # Compare the entire push, including multi-commit pushes and removed files.
             if git fetch --no-tags --depth=1 origin "$PUSH_BASE" &&
