@@ -160,6 +160,9 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=4096
           ORCA_REUSE_MACOS_NATIVE_HELPERS: ${{ steps.macos-native-helpers.outputs.cache-hit == 'true' && '1' || '' }}
           ORCA_RELEASE_JAVASCRIPT_SOURCE_SHA: ${{ needs.javascript.outputs.source_sha }}
+          # The bundle job runs dev_build: true, so the restored artifact carries the dev identity.
+          ORCA_RELEASE_JAVASCRIPT_BUILD_IDENTITY: dev
+          ORCA_DIAGNOSTICS_TOKEN_URL: https://orca.dev/diagnostics/token
           ORCA_BUILD_COMMIT: ${{ github.sha }}
 
       # Require Node and the exact (swapped) Electron runtime to survive native SIGSEGV before packaging.
