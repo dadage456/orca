@@ -191,10 +191,13 @@ jobs:
 
       - name: Package the app
         run: |
+          # npmRebuild re-extracts node-pty from the pnpm store and copies its 13.0 prebuilts
+          # into build/Release; the beforeBuild hook already rebuilds every module we need.
           ORCA_LOCAL_BUILD_VERSION="$VERSION" pnpm exec electron-builder \
             --config config/electron-builder.config.cjs \
             --mac dmg zip --x64 --publish never \
             -c.electronDist=node_modules/electron/dist \
+            -c.npmRebuild=false \
             -c.mac.identity=- \
             -c.publish.owner="${GITHUB_REPOSITORY_OWNER}" \
             -c.publish.repo="${GITHUB_REPOSITORY#*/}"
