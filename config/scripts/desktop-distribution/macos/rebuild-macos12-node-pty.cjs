@@ -1,7 +1,7 @@
 // Fork: node-pty 1.1.0 ships prebuilt darwin binaries with a 13.0 floor; rebuild them from
 // source at the Monterey floor via the package's own npm_config_build_from_source switch.
 const { spawnSync } = require('node:child_process')
-const { existsSync, realpathSync } = require('node:fs')
+const { existsSync, realpathSync, rmSync } = require('node:fs')
 const { join } = require('node:path')
 const {
   MINIMUM_MACOS,
@@ -30,6 +30,8 @@ function rebuildNodePtyFromSource(packageDir) {
   if (rebuild.status !== 0) {
     throw new Error(`[rebuild-macos12-node-pty] node-gyp rebuild exited with ${rebuild.status}`)
   }
+  // node-gyp-build prefers ABI-tagged copies over build/Release; only the fresh binary may load.
+  rmSync(join(packageDir, 'bin'), { recursive: true, force: true })
 }
 
 function verifyRebuiltFloors(packageDir) {
