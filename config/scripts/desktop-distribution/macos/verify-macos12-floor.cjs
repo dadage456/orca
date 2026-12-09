@@ -7,7 +7,9 @@ const { closeSync, lstatSync, openSync, readSync, readdirSync } = require('node:
 const { join, relative } = require('node:path')
 
 const MINIMUM_MACOS = '12.0'
-const RUNTIME_GATED_SUBSTRINGS = ['Orca Agents.app', 'orcad-template']
+// serve-sim's prebuilt iOS-simulator helpers only load inside its spawned CLI; the emulator
+// feature needs macOS 14+ Simulator APIs and fails there on older hosts (documented limitation).
+const RUNTIME_GATED_SUBSTRINGS = ['Orca Agents.app', 'orcad-template', 'serve-sim']
 const MACH_O_MAGICS = new Set([
   0xfeedface, 0xfeedfacf, 0xcefaedfe, 0xcffaedfe, 0xbebafeca, 0xbfbafeca
 ])
@@ -19,7 +21,9 @@ function compareVersions(a, b) {
   const right = b.split('.').map(Number)
   for (let i = 0; i < Math.max(left.length, right.length); i += 1) {
     const diff = (left[i] ?? 0) - (right[i] ?? 0)
-    if (diff !== 0) return diff < 0 ? -1 : 1
+    if (diff !== 0) {
+      return diff < 0 ? -1 : 1
+    }
   }
   return 0
 }
@@ -27,15 +31,21 @@ function compareVersions(a, b) {
 function isMachO(filePath) {
   let fd
   try {
-    if (lstatSync(filePath).isSymbolicLink()) return false
+    if (lstatSync(filePath).isSymbolicLink()) {
+      return false
+    }
     fd = openSync(filePath, 'r')
     const header = Buffer.alloc(4)
-    if (readSync(fd, header, 0, 4, 0) !== 4) return false
+    if (readSync(fd, header, 0, 4, 0) !== 4) {
+      return false
+    }
     return MACH_O_MAGICS.has(header.readUInt32LE(0))
   } catch {
     return false
   } finally {
-    if (fd !== undefined) closeSync(fd)
+    if (fd !== undefined) {
+      closeSync(fd)
+    }
   }
 }
 
@@ -49,7 +59,9 @@ function collectMachOBinaries(rootDir) {
       return
     }
     for (const entry of entries) {
-      if (entry.isSymbolicLink()) continue
+      if (entry.isSymbolicLink()) {
+        continue
+      }
       const fullPath = join(dir, entry.name)
       if (entry.isDirectory()) {
         walk(fullPath)
@@ -71,7 +83,9 @@ function readAt(fd, position, length) {
   let total = 0
   while (total < length) {
     const read = readSync(fd, buffer, total, length - total, position + total)
-    if (read === 0) return null
+    if (read === 0) {
+      return null
+    }
     total += read
   }
   return buffer
@@ -81,14 +95,18 @@ function readAt(fd, position, length) {
 // LC_BUILD_VERSION packs minos at +12 (cmd, cmdsize, platform, minos); LC_VERSION_MIN_MACOSX packs it at +8.
 function minosInMachSlice(fd, base) {
   const header = readAt(fd, base, 32)
-  if (header === null) return null
+  if (header === null) {
+    return null
+  }
   const is64 = header.readUInt32LE(0) === 0xfeedfacf
   const commandCount = header.readUInt32LE(16)
   let offset = base + (is64 ? 32 : 28)
   let max = null
   for (let i = 0; i < commandCount; i += 1) {
     const command = readAt(fd, offset, 16)
-    if (command === null) break
+    if (command === null) {
+      break
+    }
     const cmd = command.readUInt32LE(0)
     const cmdSize = command.readUInt32LE(4)
     if (cmdSize <= 0) {
@@ -97,7 +115,9 @@ function minosInMachSlice(fd, base) {
     if (cmd === LC_BUILD_VERSION || cmd === LC_VERSION_MIN_MACOSX) {
       const packed = command.readUInt32LE(cmd === LC_BUILD_VERSION ? 12 : 8)
       const minos = decodeMinos(packed)
-      if (max === null || compareVersions(minos, max) > 0) max = minos
+      if (max === null || compareVersions(minos, max) > 0) {
+        max = minos
+      }
     }
     offset += cmdSize
   }
@@ -109,7 +129,9 @@ function maxMinos(machoPath) {
   const fd = openSync(machoPath, 'r')
   try {
     const magic = readAt(fd, 0, 8)
-    if (magic === null) return null
+    if (magic === null) {
+      return null
+    }
     const magicLE = magic.readUInt32LE(0)
     if (magicLE === 0xfeedface || magicLE === 0xfeedfacf) {
       return minosInMachSlice(fd, 0)
@@ -118,13 +140,17 @@ function maxMinos(machoPath) {
       // Fat header fields are big-endian; 20-byte arch entries (FAT64: 32).
       const isFat64 = magicLE === 0xbfbafeca
       const fatHeader = readAt(fd, 0, 8)
-      if (fatHeader === null) return null
+      if (fatHeader === null) {
+        return null
+      }
       const entryCount = fatHeader.readUInt32BE(4)
       const entrySize = isFat64 ? 32 : 20
       let max = null
       for (let i = 0; i < entryCount; i += 1) {
         const entry = readAt(fd, 8 + i * entrySize, entrySize)
-        if (entry === null) break
+        if (entry === null) {
+          break
+        }
         const sliceOffset = isFat64 ? Number(entry.readBigUInt64BE(8)) : entry.readUInt32BE(8)
         const minos = minosInMachSlice(fd, sliceOffset)
         if (minos !== null && (max === null || compareVersions(minos, max) > 0)) {
@@ -165,8 +191,7 @@ function verifyMacos12Floor(appPath, { minimumMacos = MINIMUM_MACOS } = {}) {
     )
   }
   console.log(
-    `[verify-macos12-floor] OK — ${binaries.length - gated} Mach-O binaries meet macOS ${minimumMacos}` +
-      (gated > 0 ? `; ${gated} runtime-gated helpers skipped` : '')
+    `[verify-macos12-floor] OK — ${binaries.length - gated} Mach-O binaries meet macOS ${minimumMacos}${gated > 0 ? `; ${gated} runtime-gated helpers skipped` : ''}`
   )
 }
 

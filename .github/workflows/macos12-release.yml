@@ -124,6 +124,10 @@ jobs:
       - name: Swap in the macOS 12 Electron dist
         run: node config/scripts/desktop-distribution/macos/use-macos12-electron-dist.cjs
 
+      # node-pty ships 13.0-floor prebuilts; compile its N-API binding and spawn-helper at 12.0 instead.
+      - name: Rebuild node-pty from source at the Monterey floor
+        run: node config/scripts/desktop-distribution/macos/rebuild-macos12-node-pty.cjs
+
       - name: Download release JavaScript
         uses: actions/download-artifact@v8
         with:
@@ -190,6 +194,7 @@ jobs:
           ORCA_LOCAL_BUILD_VERSION="$VERSION" pnpm exec electron-builder \
             --config config/electron-builder.config.cjs \
             --mac dmg zip --x64 --publish never \
+            -c.electronDist=node_modules/electron/dist \
             -c.mac.identity=- \
             -c.publish.owner="${GITHUB_REPOSITORY_OWNER}" \
             -c.publish.repo="${GITHUB_REPOSITORY#*/}"
@@ -249,7 +254,7 @@ jobs:
           - Runtime: community Electron 45.6.0 (Chromium 156.0.8078.114, Node 24.23.0) rebuilt for macOS 12.0+. The archive SHA-256 (2ba1aeb6a66533870934391e080dd51e6466072d48931e83365009be179a4e1d) is pinned in the repo and verified during packaging.
           - Signing: ad-hoc (no Developer ID). If macOS blocks first launch, right-click the app and choose Open, or run \`xattr -d com.apple.quarantine /Applications/Orca.app\`.
           - Auto-update targets this repository's macos12-v* releases via latest-mac.yml.
-          - Known macOS 12 limits: the bundled "Orca Agents" terminal host needs macOS 13.5 and falls back to the desktop daemon; ScreenCaptureKit system-audio loopback needs macOS 13.
+          - Known macOS 12 limits: the bundled "Orca Agents" terminal host needs macOS 13.5 and falls back to the desktop daemon; ScreenCaptureKit system-audio loopback needs macOS 13; the iOS emulator feature needs macOS 14+ Simulator APIs and fails there.
           NOTES
           gh release delete "$TAG" --yes --cleanup-tag || true
           gh release create "$TAG" \
