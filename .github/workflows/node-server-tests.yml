@@ -979,7 +979,8 @@ jobs:
         env:
           ORCA_ORCAD_STANDALONE_BUN: ${{ inputs.standalone_bun && '1' || '0' }}
           ORCAD_RUST_BIN_DIR: ${{ inputs.standalone_bun && format('{0}/orcad-rust-bins', runner.temp) || '' }}
-        run: pnpm build:orcad-template
+        # Fork: x64-only darwin — no arm64 lane prebuild exists, so cross-building darwin-arm64 on Linux fails.
+        run: pnpm build:orcad-template -- --targets=darwin-x64,linux-x64-glibc,linux-arm64-glibc,linux-x64-musl,linux-arm64-musl,win32-x64,win32-arm64
       - name: Report the template size
         shell: bash
         run: |
