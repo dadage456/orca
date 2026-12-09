@@ -259,10 +259,12 @@ jobs:
           - Auto-update targets this repository's macos12-v* releases via latest-mac.yml.
           - Known macOS 12 limits: the bundled "Orca Agents" terminal host needs macOS 13.5 and falls back to the desktop daemon; ScreenCaptureKit system-audio loopback needs macOS 13; the iOS emulator feature needs macOS 14+ Simulator APIs and fails there.
           NOTES
-          gh release delete "$TAG" --yes --cleanup-tag || true
+          REPO="$GITHUB_REPOSITORY"
+          gh release delete "$TAG" -R "$REPO" --yes --cleanup-tag || true
           gh release create "$TAG" \
+            -R "$REPO" \
             --target "$SHA" \
             --title "Orca ${VERSION} for macOS 12 (Intel)" \
             --notes-file notes.md \
             dist/*
-          gh release view "$TAG" --json assets --jq '.assets[].name'
+          gh release view "$TAG" -R "$REPO" --json assets --jq '.assets[].name'
