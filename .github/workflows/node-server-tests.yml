@@ -955,7 +955,8 @@ jobs:
         shell: bash
         run: |
           node "$(if [ -f config/scripts/orcad-distribution/prebuilds/merge-orcad-prebuilds.mjs ]; then printf %s config/scripts/orcad-distribution/prebuilds/merge-orcad-prebuilds.mjs; else printf %s config/scripts/merge-orcad-prebuilds.mjs; fi)" "$RUNNER_TEMP"/orcad-prebuild-lanes/*
-          pnpm build:orcad-prebuilds --require-slots
+          # Fork gate: x64-only darwin slot (no arm64 mac lane), so the full-matrix default would fail.
+          pnpm build:orcad-prebuilds --require-slots=darwin-x64,linux-x64-glibc,linux-arm64-glibc,linux-x64-musl,linux-arm64-musl,win32-x64,win32-arm64,linux-x64-glibc217
           pnpm build:orcad-prebuilds --require-slots linux-x64-glibc217
       # The page the qualification lanes tested, not a rebuild.
       - uses: actions/download-artifact@v8
