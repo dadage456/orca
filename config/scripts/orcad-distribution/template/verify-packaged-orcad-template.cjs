@@ -192,8 +192,15 @@ function verifyTarget(resourcesDir, templateDir, target, value, schemaVersion, s
   requireExactNames(listFiles(targetDir), inventory, `${target} file inventory`)
 }
 
+// Fork: ORCAD_PACKAGED_TEMPLATE_TARGETS narrows the packaged inventory to the release build matrix.
+const PACKAGED_TEMPLATE_TARGETS = process.env.ORCAD_PACKAGED_TEMPLATE_TARGETS
+  ? process.env.ORCAD_PACKAGED_TEMPLATE_TARGETS.split(',')
+      .map((target) => target.trim())
+      .filter(Boolean)
+  : ORCAD_TEMPLATE_TARGETS
+
 /** `targets` narrows the inventory for a CI-only partial template; packaging checks them all. */
-function verifyPackagedOrcadTemplate(resourcesDir, targets = ORCAD_TEMPLATE_TARGETS) {
+function verifyPackagedOrcadTemplate(resourcesDir, targets = PACKAGED_TEMPLATE_TARGETS) {
   const templateDir = join(resourcesDir, 'orcad-template')
   const manifest = requireRecord(readManifest(templateDir), 'manifest')
   if (![TEMPLATE_SCHEMA_VERSION, 4, 5, 6].includes(manifest.schemaVersion)) {
