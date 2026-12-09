@@ -25,6 +25,8 @@ on:
 
 permissions:
   contents: write
+  # node-server-tests.yml jobs request actions: read; unset scopes default to none and fail the call.
+  actions: read
 
 concurrency:
   group: macos12-release-${{ github.ref }}
