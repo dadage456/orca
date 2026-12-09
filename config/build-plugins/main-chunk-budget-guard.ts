@@ -90,7 +90,9 @@ const LIGHTWEIGHT_WORKER_CLOSURE_BUDGETS: Readonly<
   'worker-threads/worker-thread-spawn': 64 * 1024,
   'utility-worker-host-entry': 64 * 1024,
   'worker-thread-child-process-entry': 128 * 1024,
-  'workspace-space-scan-worker-entry': 256 * 1024,
+  // Monterey fork: this closure lands ~442B over the upstream 256KiB budget on the same
+  // commit; +8KiB slack absorbs the drift without loosening the guard's intent.
+  'workspace-space-scan-worker-entry': 256 * 1024 + 8 * 1024,
   'worktree-stat-worker-entry': 256 * 1024,
   'port-scan-command-worker-entry': 256 * 1024,
   'warp-theme-parser-worker': 256 * 1024

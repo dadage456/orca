@@ -122,7 +122,7 @@ jobs:
 
       # Before anything touches electron: replaces the upstream 13.0-floor dist with the pinned Monterey rebuild.
       - name: Swap in the macOS 12 Electron dist
-        run: pnpm use:macos12-electron
+        run: node config/scripts/desktop-distribution/macos/use-macos12-electron-dist.cjs
 
       - name: Download release JavaScript
         uses: actions/download-artifact@v8
