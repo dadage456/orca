@@ -76,12 +76,16 @@ serve-sim 0.1.47 的 6 个 iOS 模拟器 helper（`simax`/`simcam`/`simduo`/nati
 | 坑 | 根因与修复 |
 |---|---|
 | reusable workflow 启动即失败 | `node-server-tests.yml` 内部请求 `actions: read`；caller 未授权 scope 默认 none → workflow 顶层 `permissions` 补齐 |
+| restore release-javascript 报 identity 断言失败 | dev 构建的 bundle（`dev_build: true`）恢复时脚本强校验 `ORCA_RELEASE_JAVASCRIPT_BUILD_IDENTITY=dev` + `ORCA_DIAGNOSTICS_TOKEN_URL`，且不得带正式身份变量 → `build-macos12` 的 "Build the app host" 步骤 env 三件套缺一不可 |
+| `--require-slots` 裸参数 = 全量矩阵 | merge gate 不带值时要求全部 9 slot（含已放弃的 darwin-arm64）→ 必须显式列 8 个 slot |
 | `pnpm run x -- --targets=a,b` 不生效 | pnpm 连裸 `--` 一起转发，argv 变 `['--', '--targets=...']`；而脚本用 `argv.indexOf('--targets')` 精确匹配且只认空格分隔形式 → 直接 `node` 调用 |
 | orcad 模板 darwin-arm64 构建失败 | Linux lane 无 macOS SDK，无法交叉编译 darwin-arm64 包 → fork 固定 7 targets（darwin-x64 + linux×5 + win32×2；glibc217 是 compat 别名自动跟随） |
 | `workspace-space-scan-worker-entry` 超 256KiB | 上游代码膨胀，静态闭包 262586 字节 → 预算 +8KiB |
 | hosted `macos-15`（arm64）排队饥饿 | ~15 分钟被强取消、零步骤 → 全部 lane 改用 `macos-15-intel` |
+| actionlint 报 `macos-15-intel` 未知标签 | 其内置 runner 标签库过期（GitHub 后来才加该 label）；CI 实际可跑 → 误报忽略，或配置 actionlint.yaml |
 | macOS 12 本机 otool 解析带 `( )` 的路径出错 | Xcode wrapper 拆坏 `Electron Helper (GPU)` 类路径 → `maxMinos` 直接解析 Mach-O load commands（LC_BUILD_VERSION cmd 0x32 的 minos 在 **+12**，LC_VERSION_MIN_MACOSX cmd 0x24 在 +8；fat header 大端） |
 | publish job `gh release` 报 not a git repository | publish 不 checkout → gh 无 repo 上下文 → 每个调用带 `-R "$GITHUB_REPOSITORY"` |
+| 本地 `timeout 100 git push` 直接 127 | macOS 无 GNU timeout → tag "推完"其实没推，run 根本没触发；重推前先 `gh run list` 确认 |
 | 本机大文件传输 GitHub 严重限流 | 552MB artifact 拉不动、git push 偶发挂起 → 发布/下载尽量在 CI 侧完成 |
 
 ## 5. 上游代码更新后的适配检测清单
@@ -146,7 +150,7 @@ curl -s http://127.0.0.1:9333/json/version   # 应报 Electron/45.6.0
 
 ## 6. 发布流程
 
-1. 确保 `macos12-support` 分支包含全部适配提交；
+1. 确保 `macos12-support` 分支包含全部适配提交；**tag push 用的是 tag 指向提交里的工作流文件**——改动工作流后必须把 tag 重新指到新提交（`git tag -f`），否则跑的是旧逻辑；
 2. `git tag macos12-v<版本> && git push origin macos12-v<版本>`（版本默认取 package.json；可用 workflow_dispatch 的 `version`/`tag`/`ref` 输入覆盖）；
 3. 等工作流跑完（全缓存命中约 40 分钟，冷缓存 ~80 分钟），release 自动创建/覆盖同名 tag 的旧 release。
 
